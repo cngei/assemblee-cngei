@@ -1,5 +1,14 @@
 <!DOCTYPE HTML>
 <html xmlns:th="http://www.thymeleaf.org" layout:decorate="~{fragments/base.html}">
+<head>
+    <style>
+        .participant-list td { white-space: normal; }
+        .participant-list td:nth-child(2) { overflow-wrap: anywhere; }
+        @media (max-width: 640px) {
+            .participant-list td { padding-inline: .4rem; }
+        }
+    </style>
+</head>
 <th:block th:include="fragments/base.html :: page">
     <div layout:fragment="content">
         <div class="ml-2">
@@ -24,7 +33,7 @@
                     <input
                             type="text"
                             placeholder="Tessera"
-                            class="input input-bordered w-full mr-1"
+                            class="input input-bordered w-full min-w-0 mr-1"
                             required
                             th:value="*{tessera}"
                             name="tessera"
@@ -39,7 +48,7 @@
                     <input
                             type="text"
                             placeholder="Tessera di chi delega"
-                            class="input input-bordered w-full mr-1"
+                            class="input input-bordered w-full min-w-0 mr-1"
                             required
                             name="delegante"
                             list="partecipanti-list"
@@ -47,7 +56,7 @@
                     <input
                             type="text"
                             placeholder="Chi riceve la delega"
-                            class="input input-bordered w-full mr-1"
+                            class="input input-bordered w-full min-w-0 mr-1"
                             required
                             name="delegato"
                             list="partecipanti-list"
@@ -62,7 +71,7 @@
                     <button type="submit" class="btn btn-primary">Aggiungi</button>
                 </div>
             </form>
-            <table class="table table-zebra w-full rounded">
+            <table class="participant-list table table-zebra w-full rounded">
                 <tbody>
                 <tr th:each="partecipante : ${partecipanti}">
                     <td th:text="${partecipante.getKey()}"></td>
@@ -70,21 +79,18 @@
                         <span th:text="${partecipante.getValue()}"></span>
                         <span th:if="${destinatariDelega.containsKey(partecipante.getKey())}"
                               class="badge" title="Ha ricevuto una delega">+1</span>
+                        <em th:if="${deleghe.containsKey(partecipante.getKey())}" class="block text-sm text-gray-600">
+                            Ha delegato <th:block th:text="${destinatariDelega.get(deleghe.get(partecipante.getKey()))}"></th:block>
+                        </em>
                     </td>
                     <td>
-                        <th:block th:if="${deleghe.containsKey(partecipante.getKey())}">
-                            <span>Ha delegato <th:block
-                                    th:text="${destinatariDelega.get(deleghe.get(partecipante.getKey()))}"></th:block></span>
-                            <form th:if="${isCovepo}"
+                        <form th:if="${isCovepo && deleghe.containsKey(partecipante.getKey())}"
                                   th:action="@{/assemblea/{id}/annullaDelega/{delegante}(id=${assembleaId}, delegante=${partecipante.getKey()})}"
                                   method="post"
                                   style="display: inline;"
                                   onsubmit="return window.confirm('Vuoi annullare questa delega? Il delegante sarà segnato come assente.');">
-                                <button type="submit" class="btn btn-outline btn-warning btn-sm mb-1 ml-2">Annulla delega</button>
-                            </form>
-                        </th:block>
-                    </td>
-                    <td>
+                            <button type="submit" class="btn btn-outline btn-warning btn-sm mb-1">Annulla delega</button>
+                        </form>
                         <button
                                 th:if="${isCovepo && !presenti.contains(partecipante.getKey()) && !deleghe.containsKey(partecipante.getKey())}"
                                 th:hx-post="${'/assemblea/' + assembleaId + '/presente/' + partecipante.getKey()}"
