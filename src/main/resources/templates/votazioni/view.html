@@ -53,10 +53,6 @@
                 </tr>
                 </tbody>
             </table>
-            <p id="limite-proprio" class="my-2" role="status" aria-live="polite"
-               th:text="${'In proprio: puoi selezionare al massimo ' + votazione.getNumeroScelteEffettivo() + (votazione.getNumeroScelteEffettivo() == 1 ? ' opzione.' : ' opzioni.')}"></p>
-            <p id="limite-delega" class="my-2" role="status" aria-live="polite" th:if="${hasDelega}"
-               th:text="${'Per delega: puoi selezionare al massimo ' + votazione.getNumeroScelteEffettivo() + (votazione.getNumeroScelteEffettivo() == 1 ? ' opzione.' : ' opzioni.')}"></p>
             <div class="form-control w-full max-w-md" th:if="${assemblea.isRequire2FA()}">
                 <label class="label">
                     <span class="label-text">Codice di verifica</span>
@@ -86,6 +82,20 @@
                 <a th:href="${'/assemblea/' + assemblea.getId()}" class="ml-1" hx-on:click="event.currentTarget.setAttribute('disabled', 'true')">
                     <button class="btn btn-outline" type="button">Torna all'assemblea</button>
                 </a>
+            </div>
+            <div id="riepilogo-scelte" class="alert shadow-lg my-4" role="status" aria-live="polite">
+                <div>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"
+                         class="stroke-current flex-shrink-0 w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <div>
+                        <p th:each="gruppo : ${ {'proprio', 'delega'} }" th:if="${gruppo == 'proprio' || hasDelega}"
+                           th:id="|limite-${gruppo}|"
+                           th:text="${(gruppo == 'proprio' ? 'In proprio' : 'Per delega') + ': puoi selezionare al massimo ' + votazione.getNumeroScelteEffettivo() + (votazione.getNumeroScelteEffettivo() == 1 ? ' opzione.' : ' opzioni.')}"></p>
+                    </div>
+                </div>
             </div>
         </form>
         <div class="alert alert-info shadow-lg my-4" th:if="${idProprio != null}" th:unless="${isPalese}">

@@ -22,6 +22,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -129,7 +130,18 @@ public class AssembleaController {
         var assemblea = assembleaService.getAssemblea(id);
         var me = Long.parseLong(Utils.getKeycloakUserFromPrincipal(principal).getClaim("preferred_username"));
         var deleghe = delegheService.getDeleghe(id);
-        model.addAttribute("partecipanti", assembleaService.getPartecipanti(id));
+        var partecipanti = assembleaService.getPartecipanti(id);
+        Map<Long, String> destinatariDelega = new HashMap<>();
+        deleghe.values().forEach(tessera -> destinatariDelega.put(tessera, tessera.toString()));
+        for (var partecipante : partecipanti) {
+            var tessera = partecipante.getKey();
+            var nome = partecipante.getValue();
+            if (destinatariDelega.containsKey(tessera) && !nome.equals(tessera.toString())) {
+                destinatariDelega.put(tessera, nome + " (" + tessera + ")");
+            }
+        }
+        model.addAttribute("partecipanti", partecipanti);
+        model.addAttribute("destinatariDelega", destinatariDelega);
         model.addAttribute("presenti", assembleaState.getPresenti(id));
         model.addAttribute("assembleaId", id);
         model.addAttribute("deleghe", deleghe);
@@ -150,7 +162,7 @@ public class AssembleaController {
         return ResponseEntity.ok("<button hx-post='/assemblea/" + id + "/presente/" + idUtente + " ' type='button' class='btn btn-outline btn-sm mb-1' hx-swap='outerHTML'>Segna presente</button>");
     }
 
-    @GetMapping("/{id}/caccia")
+    @PostMapping("/{id}/caccia")
     public String kickEverybody(@PathVariable("id") Long id, Principal principal) {
         var assemblea = assembleaService.getAssemblea(id);
         var me = Long.parseLong(Utils.getKeycloakUserFromPrincipal(principal).getClaim("preferred_username"));

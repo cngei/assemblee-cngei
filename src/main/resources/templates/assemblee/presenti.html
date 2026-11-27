@@ -10,10 +10,11 @@
                 <a th:href="${'/assemblea/' + assembleaId}">
                     <button class="btn btn-outline">Torna all'assemblea</button>
                 </a>
-                <a th:if="${isCovepo}"
-                   th:href="${'/assemblea/' + assembleaId + '/caccia'}">
-                    <button class="btn btn-danger btn-outline mb-1">Segna tutti assenti</button>
-                </a>
+                <form th:if="${isCovepo}" th:action="@{/assemblea/{id}/caccia(id=${assembleaId})}"
+                      method="post" class="inline"
+                      onsubmit="return window.confirm('Vuoi segnare tutti i partecipanti come assenti?');">
+                    <button type="submit" class="btn btn-danger btn-outline mb-1">Segna tutti assenti</button>
+                </form>
             </div>
 
             <form th:if="${isCovepo}" th:action="@{/assemblea/{id}/aggiungiPartecipante(id=${assembleaId})}"
@@ -65,11 +66,15 @@
                 <tbody>
                 <tr th:each="partecipante : ${partecipanti}">
                     <td th:text="${partecipante.getKey()}"></td>
-                    <td th:text="${partecipante.getValue()}"></td>
+                    <td>
+                        <span th:text="${partecipante.getValue()}"></span>
+                        <span th:if="${destinatariDelega.containsKey(partecipante.getKey())}"
+                              class="badge" title="Ha ricevuto una delega">+1</span>
+                    </td>
                     <td>
                         <th:block th:if="${deleghe.containsKey(partecipante.getKey())}">
                             <span>Ha delegato <th:block
-                                    th:text="${deleghe.get(partecipante.getKey())}"></th:block></span>
+                                    th:text="${destinatariDelega.get(deleghe.get(partecipante.getKey()))}"></th:block></span>
                             <form th:if="${isCovepo}"
                                   th:action="@{/assemblea/{id}/annullaDelega/{delegante}(id=${assembleaId}, delegante=${partecipante.getKey()})}"
                                   method="post"

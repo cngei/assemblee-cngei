@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="riepilogo">
+    <h2 class="text-xl" th:text="${votazione.getQuesito()}"></h2>
+    <p th:if="${votazione.getDescrizione() != null}" th:text="${votazione.getDescrizione()}" style="white-space: pre-line"></p>
+    <h3 th:if="${!quorumRaggiunto}">Maggioranza non raggiunta</h3>
+    <table class="table w-full mt-2">
+        <thead>
+        <tr>
+            <th>Opzione</th>
+            <th>Totale</th>
+            <th>In proprio/Delega</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="opzione : ${opzioni}">
+            <td>
+                    <span class="label-text" th:text="${opzione.getTitolo()}"></span>
+            </td>
+            <td>
+                <strong th:text="${opzione.getTotale()}"></strong>
+            </td>
+            <td>
+                <span th:text="${opzione.getInProprio()}"></span>
+                /
+                <span th:text="${opzione.getPerDelega()}"></span>
+            </td>
+        </tr>
+        <tr th:if="${votazione.getPresenti() != null}">
+            <td>
+                <span class="label-text">Presenti</span>
+            </td>
+            <td>
+                <strong th:text="${votazione.getPresenti()}"></strong>
+            </td>
+            <td>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</section>
+</body>
+</html>

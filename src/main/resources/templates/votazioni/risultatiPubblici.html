@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" data-theme="emerald">
+<head th:replace="~{fragments/base :: head}"></head>
+<body>
+<main class="py-2 mx-auto px-4 max-w-3xl">
+    <h1 class="text-2xl" th:text="${nomeAssemblea ?: 'Assemblea non trovata'}"></h1>
+    <div th:if="${votazione != null}">
+        <p class="my-2">Risultati dell’ultima votazione conclusa</p>
+        <section th:replace="~{votazioni/riepilogo :: riepilogo}"></section>
+    </div>
+    <p th:if="${nomeAssemblea != null && votazione == null}">Nessuna votazione conclusa.</p>
+</main>
+</body>
+</html>

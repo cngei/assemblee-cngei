@@ -2,8 +2,10 @@ package it.cngei.assemblee.controllers;
 
 import it.cngei.assemblee.dtos.MessageModel;
 import it.cngei.assemblee.dtos.VotazioneEditModel;
+import it.cngei.assemblee.entities.Assemblea;
 import it.cngei.assemblee.entities.Socio;
 import it.cngei.assemblee.entities.Votazione;
+import it.cngei.assemblee.entities.Voto;
 import it.cngei.assemblee.enums.TipoMessaggio;
 import it.cngei.assemblee.enums.TipoVotazione;
 import it.cngei.assemblee.repositories.AssembleeRepository;
@@ -13,6 +15,7 @@ import it.cngei.assemblee.repositories.VotiRepository;
 import it.cngei.assemblee.services.AssembleaService;
 import it.cngei.assemblee.state.AssembleaState;
 import it.cngei.assemblee.utils.Utils;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.Data;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -106,13 +109,10 @@ public class VotazioniController {
     if (assemblea.isEmpty()) {
       return "redirect:/";
     }
-    var votazione = votazioneRepository.findById(idVotazione);
-    var temp = votazione.get(); // TODO: rimuovere questo schifo
-    temp.setTerminata(true);
     Map.Entry<Long, Long> presentiTotali = assembleaService.getPresentiTotali(id);
-    temp.setPresenti(presentiTotali.getKey() + presentiTotali.getValue());
-    votazioneRepository.save(temp);
-    messageController.send(MessageModel.builder().idAssemblea(id).tipoMessaggio(TipoMessaggio.VOTAZIONE).build());
+    if (votazioneRepository.termina(id, idVotazione, presentiTotali.getKey() + presentiTotali.getValue()) > 0) {
+      messageController.send(MessageModel.builder().idAssemblea(id).tipoMessaggio(TipoMessaggio.VOTAZIONE).build());
+    }
 
     return "redirect:/assemblea/" + id + "/votazione/" + idVotazione + "/risultati";
   }
@@ -126,16 +126,41 @@ public class VotazioniController {
         .peek(x -> x.setId(x.getId().split("-")[0])).collect(Collectors.toList());
     var isPalese = votazione.getTipoVotazione() == TipoVotazione.PALESE;
 
+    addRiepilogo(model, assemblea, votazione, voti);
+    model.addAttribute("idAssemblea", id);
+    model.addAttribute("voti", voti.stream().peek(x -> {
+      if (isPalese) {
+        x.setId(socioRepository.findById(Long.valueOf(x.getId())).map(Socio::getNome).orElse(x.getId()));
+      }
+    }).collect(Collectors.toList()));
+    return "votazioni/risultati";
+  }
+
+  @GetMapping("/ultima/risultati")
+  public String getRisultatiPubblici(@PathVariable("id") Long id, Model model, HttpServletResponse response) {
+    var assemblea = assembleeRepository.findById(id);
+    if (assemblea.isEmpty()) {
+      response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+    } else {
+      model.addAttribute("nomeAssemblea", assemblea.get().getNome());
+      votazioneRepository.findUltimaTerminata(id).ifPresent(votazione ->
+          addRiepilogo(model, assemblea.get(), votazione, votiRepository.findAllByIdVotazione(votazione.getId())));
+    }
+    return "votazioni/risultatiPubblici";
+  }
+
+  private void addRiepilogo(Model model, Assemblea assemblea, Votazione votazione, List<Voto> voti) {
     var inProprio = IntStream.range(0, votazione.getScelte().length)
         .mapToLong(i -> voti.stream().filter(x -> !x.isPerDelega() && Arrays.stream(x.getScelte()).anyMatch(y -> y == i)).count()).toArray();
     var perDelega = IntStream.range(0, votazione.getScelte().length)
         .mapToLong(i -> voti.stream().filter(x -> x.isPerDelega() && Arrays.stream(x.getScelte()).anyMatch(y -> y == i)).count()).toArray();
 
     model.addAttribute("quorumRaggiunto", true);
-    if (votazione.isTerminata() && votazione.getScelte().length == 3) {
+    Long baseQuorum = votazione.isStatutaria() ? assemblea.getTotaleDelegati() : votazione.getPresenti();
+    if (votazione.isTerminata() && votazione.getScelte().length == 3 && votazione.getQuorum() != null && baseQuorum != null) {
       var maxVoti = IntStream.range(0, votazione.getScelte().length)
           .mapToLong(i -> voti.stream().filter(x -> Arrays.stream(x.getScelte()).anyMatch(y -> y == i)).count()).max().getAsLong();
-      var percentualeVoti = ((double) maxVoti) / (votazione.isStatutaria() ? assemblea.getTotaleDelegati() : votazione.getPresenti());
+      var percentualeVoti = ((double) maxVoti) / baseQuorum;
       if (percentualeVoti <= ((double) votazione.getQuorum() / 100)) {
         model.addAttribute("quorumRaggiunto", false);
       }
@@ -155,18 +180,8 @@ public class VotazioniController {
       opzioni = opzioni.stream().sorted(Comparator.comparingLong(x -> -x.totale)).toList();
     }
 
-    model.addAllAttributes(Map.of(
-        "idAssemblea", id,
-        "votazione", votazione,
-        "voti", voti.stream().peek(x -> {
-          if (isPalese) {
-            x.setId(socioRepository.findById(Long.valueOf(x.getId())).map(Socio::getNome).orElse(x.getId()));
-          }
-        }).collect(Collectors.toList()),
-        "opzioni", opzioni
-    ));
-
-    return "votazioni/risultati";
+    model.addAttribute("votazione", votazione);
+    model.addAttribute("opzioni", opzioni);
   }
 
   @Data

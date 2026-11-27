@@ -238,6 +238,32 @@ class VotiControllerTest {
         .andExpect(redirectedUrl(URL + "/risultati"));
   }
 
+  @Test
+  void publicResultsShowAggregatePersonalAndProxyVotes() throws Exception {
+    votazione.setTipoVotazione(TipoVotazione.PALESE);
+    votazione.setTerminata(true);
+    when(votazioni.findUltimaTerminata(1L)).thenReturn(Optional.of(votazione));
+    when(voti.findAllByIdVotazione(2L)).thenReturn(List.of(
+        Voto.builder().id("personal-ballot").scelte(new Long[]{0L}).build(),
+        Voto.builder().id("proxy-ballot").perDelega(true).scelte(new Long[]{0L}).build()));
+
+    var result = mvc.perform(get("/assemblea/1/votazione/ultima/risultati"))
+        .andExpect(status().isOk()).andExpect(model().attributeDoesNotExist("voti")).andReturn();
+    assertThat(result.getResponse().getContentAsString()).contains("Assemblea di prova", "Votazione di prova", "Prima")
+        .doesNotContain("personal-ballot", "proxy-ballot", "Dettaglio voti");
+    assertThat((List<?>) result.getModelAndView().getModel().get("opzioni")).first()
+        .extracting("totale", "inProprio", "perDelega").containsExactly(2L, 1L, 1L);
+  }
+
+  @Test
+  void publicResultsDistinguishNoClosedVotesFromUnknownAssembly() throws Exception {
+    mvc.perform(get("/assemblea/1/votazione/ultima/risultati")).andExpect(status().isOk())
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("Nessuna votazione conclusa.")));
+    mvc.perform(get("/assemblea/99/votazione/ultima/risultati")).andExpect(status().isNotFound())
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("Assemblea non trovata")));
+    verifyNoInteractions(voti);
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"-1", "0", "", "non numerico"})
   void creatingAnInvalidLimitShowsAnErrorWithoutSaving(String limit) throws Exception {
