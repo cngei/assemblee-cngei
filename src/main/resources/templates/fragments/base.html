@@ -5,6 +5,7 @@
     <title>CNGEI Assemblee</title>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" th:href="@{/favicon.ico}">
     <link href="https://cdn.jsdelivr.net/npm/daisyui@2.40.1/dist/full.css" rel="stylesheet" type="text/css"/>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/htmx.org@2.0.2"></script>
@@ -20,7 +21,7 @@
         </a>
         <div class="avatar">
             <div class="h-12 rounded-full">
-                <img src="https://cngei.it/wp-content/themes/cngei/images/logo.svg"/>
+                <img th:src="@{/images/cngei.png}" alt="CNGEI"/>
             </div>
         </div>
     </div>

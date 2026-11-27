@@ -17,6 +17,7 @@ public class KcSecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/images/cngei.png", "/favicon.ico").permitAll()
                         .requestMatchers(HttpMethod.GET, "/assemblea/{id}/votazione/ultima/risultati").permitAll()
                         .anyRequest()
                         .authenticated())
